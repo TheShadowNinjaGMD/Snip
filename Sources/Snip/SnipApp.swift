@@ -20,6 +20,22 @@ enum MenuBarIcon {
 
 @main
 struct SnipApp: App {
+    init() {
+        // `Snip --print-selection` checks that Automation access to Finder works.
+        if CommandLine.arguments.contains("--print-selection") {
+            Task {
+                do {
+                    let urls = try await AppleScriptFinderBridge().selection()
+                    urls.forEach { print($0.path) }
+                    exit(0)
+                } catch {
+                    FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+                    exit(1)
+                }
+            }
+        }
+    }
+
     var body: some Scene {
         MenuBarExtra {
             Button("Quit") { NSApp.terminate(nil) }
