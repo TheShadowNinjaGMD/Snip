@@ -162,4 +162,19 @@ final class FileMoverTests: XCTestCase {
         XCTAssertEqual(try? String(contentsOf: file, encoding: .utf8), "new")
         XCTAssertEqual(try? String(contentsOf: dst.appendingPathComponent("photo.png"), encoding: .utf8), "old")
     }
+
+    func testUniqueURLNumbersFoldersAndTarGzSensibly() throws {
+        try fm.createDirectory(at: dst.appendingPathComponent("My.Folder"), withIntermediateDirectories: true)
+        XCTAssertEqual(mover.uniqueURL(for: "My.Folder", in: dst, isDirectory: true).lastPathComponent, "My.Folder 2")
+
+        touch("a.tar.gz", in: dst)
+        XCTAssertEqual(mover.uniqueURL(for: "a.tar.gz", in: dst).lastPathComponent, "a 2.tar.gz")
+    }
+
+    func testSkipIsReportedAsDeclined() async {
+        let file = touch("photo.png", in: src)
+        touch("photo.png", in: dst)
+        let out = await mover.move([file], into: dst, resolve: resolver(.skip))
+        XCTAssertEqual(out.declined, [file])
+    }
 }

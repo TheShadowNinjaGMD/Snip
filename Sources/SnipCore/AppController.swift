@@ -3,10 +3,17 @@ import Foundation
 public final class AppSettings {
     private let defaults: UserDefaults
     public static let askOnClashKey = "askOnClash"
+    public static let playCutSoundKey = "playCutSound"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Self.askOnClashKey: true])
+        defaults.register(defaults: [Self.askOnClashKey: true, Self.playCutSoundKey: true])
+    }
+
+    /// Play a short sound when files go on the shelf.
+    public var playCutSound: Bool {
+        get { defaults.bool(forKey: Self.playCutSoundKey) }
+        set { defaults.set(newValue, forKey: Self.playCutSoundKey) }
     }
 
     /// Show the Keep both / Replace / Skip popup when a file with the same name exists.
@@ -64,6 +71,9 @@ public final class AppController {
     /// Called when Finder can't be reached or files couldn't be moved. The app shows an alert.
     public var onProblem: (Problem) -> Void = { _ in }
 
+    /// Called after files were put on the shelf (the app plays the cut sound here).
+    public var onCut: () -> Void = {}
+
     public init(shelf: Shelf, bridge: FinderBridge, mover: FileMover,
                 panel: ShelfPresenting, prompter: ClashPrompting, settings: AppSettings) {
         self.shelf = shelf
@@ -90,8 +100,12 @@ public final class AppController {
 
     public func undoLastMove() {
         guard canUndo else { return }
-        _ = mover.undo(lastMove)
-        lastMove = []
+        let failed = mover.undo(lastMove)
+        // Keep the moves that couldn't be undone so Undo can be tried again.
+        lastMove = lastMove.filter { move in failed.contains { $0.url == move.to } }
+        if let first = failed.first {
+            onProblem(Problem(text: "Couldn’t move a file back: \(first.reason)"))
+        }
     }
 
     private func cut() async {
@@ -105,6 +119,7 @@ public final class AppController {
         guard !urls.isEmpty else { return }       // nothing selected: not a problem
         shelf.replace(with: urls)
         panel.shelfChanged()
+        onCut()
     }
 
     private func paste() async {
@@ -130,8 +145,8 @@ public final class AppController {
         }
 
         if !outcome.moved.isEmpty { lastMove = outcome.moved }
-        // Only files that failed to move stay on the shelf.
-        shelf.replace(with: outcome.failed.map(\.url))
+        // Files that failed to move, or that the user chose to skip, stay on the shelf.
+        shelf.replace(with: outcome.failed.map(\.url) + outcome.declined)
         panel.shelfChanged()
 
         if let first = outcome.failed.first {

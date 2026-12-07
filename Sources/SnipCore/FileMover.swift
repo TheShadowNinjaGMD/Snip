@@ -34,6 +34,8 @@ public struct MoveOutcome {
     /// in the destination, or it no longer exists.
     public var skipped: [URL] = []
     public var failed: [FailedMove] = []
+    /// The files the user chose to Skip. (Also listed in `skipped`.)
+    public var declined: [URL] = []
 
     public init() {}
 }
@@ -46,12 +48,11 @@ public struct FileMover {
     }
 
     /// `name` if free in `directory`, otherwise "name 2", "name 3" ... (number goes before the extension).
-    public func uniqueURL(for name: String, in directory: URL) -> URL {
+    /// Folders get the number at the very end; "a.tar.gz" becomes "a 2.tar.gz".
+    public func uniqueURL(for name: String, in directory: URL, isDirectory: Bool = false) -> URL {
         let first = directory.appendingPathComponent(name)
         guard exists(first) else { return first }
-        let ns = name as NSString
-        let ext = ns.pathExtension
-        let base = ns.deletingPathExtension
+        let (base, ext) = isDirectory ? (name, "") : Self.splitName(name)
         var n = 2
         while true {
             let candidate = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
@@ -59,6 +60,17 @@ public struct FileMover {
             if !exists(url) { return url }
             n += 1
         }
+    }
+
+    private static func splitName(_ name: String) -> (base: String, ext: String) {
+        let ns = name as NSString
+        var ext = ns.pathExtension
+        var base = ns.deletingPathExtension
+        if !ext.isEmpty, (base as NSString).pathExtension.lowercased() == "tar" {
+            ext = "tar." + ext
+            base = (base as NSString).deletingPathExtension
+        }
+        return (base, ext)
     }
 
     public func move(_ sources: [URL], into destination: URL, resolve: ClashResolver) async -> MoveOutcome {
@@ -88,9 +100,11 @@ public struct FileMover {
                 switch await resolve(src.lastPathComponent) {
                 case .skip:
                     outcome.skipped.append(source)
+                    outcome.declined.append(source)
                     continue
                 case .keepBoth:
-                    target = uniqueURL(for: src.lastPathComponent, in: dest)
+                    let isDirectory = (try? src.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
+                    target = uniqueURL(for: src.lastPathComponent, in: dest, isDirectory: isDirectory)
                 case .replace:
                     var resulting: NSURL?
                     do {

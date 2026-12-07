@@ -43,6 +43,7 @@ final class AppModel {
         let shelf = Shelf(store: ShelfStore(fileURL: supportDirectory.appending(path: "shelf.json")))
         shelf.prune()
 
+        let settings = AppSettings()
         let closeBox = ActionBox()
         let panel = ShelfPanelController(shelf: shelf, onClose: { closeBox.action() })
         let controller = AppController(shelf: shelf,
@@ -50,9 +51,12 @@ final class AppModel {
                                        mover: FileMover(),
                                        panel: panel,
                                        prompter: ClashPrompter(),
-                                       settings: AppSettings())
+                                       settings: settings)
         closeBox.action = { [controller] in controller.clearShelf() }
         controller.onProblem = { problem in AppModel.show(problem) }
+        controller.onCut = {
+            if settings.playCutSound { NSSound(named: "Pop")?.play() }
+        }
 
         self.shelf = shelf
         self.panel = panel

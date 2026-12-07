@@ -32,6 +32,7 @@ struct ShelfView: View {
                     .buttonBorderShape(.circle)
                     .controlSize(.small)
                     .help("Cancel the cut")
+                    .accessibilityLabel("Cancel the cut")
                 }
 
                 VStack(alignment: .leading, spacing: 8) {

@@ -5,6 +5,8 @@ import SnipCore
 
 struct SettingsView: View {
     @AppStorage(AppSettings.askOnClashKey) private var askOnClash = true
+    @AppStorage(AppSettings.playCutSoundKey) private var playCutSound = true
+    @State private var loginError: String?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var accessibility = Permissions.accessibilityGranted
     @State private var inputMonitoring = Permissions.inputMonitoringGranted
@@ -19,10 +21,16 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Play a sound when you cut", isOn: $playCutSound)
                 Toggle("Launch at login", isOn: Binding(
                     get: { launchAtLogin },
                     set: setLaunchAtLogin
                 ))
+                if let loginError {
+                    Text(loginError)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
 
             Section("Permissions") {
@@ -55,10 +63,11 @@ struct SettingsView: View {
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
+        loginError = nil
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            // Fall through: show whatever macOS says the state really is.
+            loginError = "Couldn’t change this: \(error.localizedDescription) (Builds signed with “-” can’t be login items; sign with your own certificate.)"
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
@@ -67,8 +76,12 @@ struct SettingsView: View {
 @MainActor
 final class SettingsWindowController {
     private var window: NSWindow?
+    private var previousApp: NSRunningApplication?
+    private var closeObserver: NSObjectProtocol?
 
     func show() {
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        if frontmost != NSRunningApplication.current { previousApp = frontmost }
         if window == nil {
             let host = NSHostingController(rootView: SettingsView())
             let window = NSWindow(contentViewController: host)
@@ -77,6 +90,12 @@ final class SettingsWindowController {
             window.isReleasedWhenClosed = false
             window.center()
             self.window = window
+            // Hand focus back to the app you came from, so ⌘X and ⌘V work again in Finder.
+            closeObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.previousApp?.activate() }
+            }
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)

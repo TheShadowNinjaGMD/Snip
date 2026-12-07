@@ -212,4 +212,44 @@ final class AppControllerTests: XCTestCase {
         await controller.handle(.swallowAndPaste)
         XCTAssertTrue(shelf.items.isEmpty)
     }
+
+    func testPlayCutSoundDefaultsTrue() {
+        XCTAssertTrue(settings.playCutSound)
+        settings.playCutSound = false
+        XCTAssertFalse(settings.playCutSound)
+    }
+
+    func testCutCallsOnCutOnlyWhenFilesWereShelved() async {
+        var cuts = 0
+        controller.onCut = { cuts += 1 }
+        bridge.selectionResult = .success([])
+        await controller.handle(.swallowAndCut)
+        XCTAssertEqual(cuts, 0)
+
+        bridge.selectionResult = .success([touch("a.txt", in: src)])
+        await controller.handle(.swallowAndCut)
+        XCTAssertEqual(cuts, 1)
+    }
+
+    func testSkippedFileStaysOnShelf() async {
+        let a = touch("photo.png", in: src)
+        touch("photo.png", in: dst)
+        shelf.replace(with: [a])
+        prompter.answer = ClashAnswer(choice: .skip, dontAskAgain: false)
+        await controller.handle(.swallowAndPaste)
+        XCTAssertEqual(shelf.items.map(\.url), [a])
+        XCTAssertTrue(exists(a))
+    }
+
+    func testUndoKeepsEntriesThatFailed() async {
+        var problems: [Problem] = []
+        controller.onProblem = { problems.append($0) }
+        let a = touch("a.txt", in: src)
+        shelf.replace(with: [a])
+        await controller.handle(.swallowAndPaste)
+        touch("a.txt", in: src)          // something now sits where the file came from
+        controller.undoLastMove()
+        XCTAssertTrue(controller.canUndo)
+        XCTAssertEqual(problems.count, 1)
+    }
 }
