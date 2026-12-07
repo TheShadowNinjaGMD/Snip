@@ -52,6 +52,7 @@ final class AppModel {
                                        prompter: ClashPrompter(),
                                        settings: AppSettings())
         closeBox.action = { [controller] in controller.clearShelf() }
+        controller.onProblem = { problem in AppModel.show(problem) }
 
         self.shelf = shelf
         self.panel = panel
@@ -63,7 +64,10 @@ final class AppModel {
         if !Permissions.allGranted { Permissions.requestAll() }
 
         interceptor = KeyInterceptor(
-            shelfIsEmpty: { [shelf] in shelf.items.isEmpty },
+            shelfIsEmpty: { [shelf] in
+                shelf.prune()   // files deleted since the cut must not hijack a normal ⌘V
+                return shelf.items.isEmpty
+            },
             perform: { [weak self] action in self?.perform(action) }
         )
         if interceptor?.start() == true { return }
@@ -90,6 +94,24 @@ final class AppModel {
 
     func showSettings() {
         settingsWindow.show()
+    }
+
+    private static func show(_ problem: Problem) {
+        NSSound.beep()
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "Snip couldn’t finish"
+        alert.informativeText = problem.text
+        if problem.needsAutomation {
+            alert.addButton(withTitle: "Open Settings")
+            alert.addButton(withTitle: "Cancel")
+        }
+        let response = alert.runModal()
+        if problem.needsAutomation && response == .alertFirstButtonReturn {
+            Permissions.openAutomationSettings()
+        } else {
+            FinderApp.activate()
+        }
     }
 
     private func perform(_ action: KeyAction) {

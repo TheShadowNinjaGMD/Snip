@@ -37,6 +37,18 @@ public protocol ShelfPresenting {
     func shelfChanged()
 }
 
+/// Something went wrong that the user should hear about.
+public struct Problem: Equatable {
+    public let text: String
+    /// True when the fix is allowing Snip to control Finder in System Settings.
+    public let needsAutomation: Bool
+
+    public init(text: String, needsAutomation: Bool = false) {
+        self.text = text
+        self.needsAutomation = needsAutomation
+    }
+}
+
 @MainActor
 public final class AppController {
     private let shelf: Shelf
@@ -48,6 +60,9 @@ public final class AppController {
 
     public private(set) var lastMove: [MovedFile] = []
     public var canUndo: Bool { !lastMove.isEmpty }
+
+    /// Called when Finder can't be reached or files couldn't be moved. The app shows an alert.
+    public var onProblem: (Problem) -> Void = { _ in }
 
     public init(shelf: Shelf, bridge: FinderBridge, mover: FileMover,
                 panel: ShelfPresenting, prompter: ClashPrompting, settings: AppSettings) {
@@ -80,8 +95,14 @@ public final class AppController {
     }
 
     private func cut() async {
-        // Nothing selected, or Finder not reachable: leave the shelf as it was.
-        guard let urls = try? await bridge.selection(), !urls.isEmpty else { return }
+        let urls: [URL]
+        do {
+            urls = try await bridge.selection()
+        } catch {
+            onProblem(Self.problem(for: error))   // the shelf stays as it was
+            return
+        }
+        guard !urls.isEmpty else { return }       // nothing selected: not a problem
         shelf.replace(with: urls)
         panel.shelfChanged()
     }
@@ -93,7 +114,13 @@ public final class AppController {
             panel.shelfChanged()
             return
         }
-        guard let destination = try? await bridge.frontWindowFolder() else { return }
+        let destination: URL
+        do {
+            destination = try await bridge.frontWindowFolder()
+        } catch {
+            onProblem(Self.problem(for: error))
+            return
+        }
 
         let outcome = await mover.move(sources, into: destination) { [self] name in
             guard settings.askOnClash else { return .keepBoth }
@@ -106,5 +133,23 @@ public final class AppController {
         // Only files that failed to move stay on the shelf.
         shelf.replace(with: outcome.failed.map(\.url))
         panel.shelfChanged()
+
+        if let first = outcome.failed.first {
+            let count = outcome.failed.count
+            let what = count == 1 ? "1 item" : "\(count) items"
+            onProblem(Problem(text: "Couldn’t move \(what): \(first.reason)"))
+        }
+    }
+
+    private static func problem(for error: Error) -> Problem {
+        switch error as? FinderBridgeError {
+        case .automationDenied:
+            return Problem(text: "Snip needs permission to control Finder. Allow Snip under System Settings → Privacy & Security → Automation.",
+                           needsAutomation: true)
+        case .scriptFailed(let message):
+            return Problem(text: "Finder couldn’t answer: \(message)")
+        case nil:
+            return Problem(text: error.localizedDescription)
+        }
     }
 }

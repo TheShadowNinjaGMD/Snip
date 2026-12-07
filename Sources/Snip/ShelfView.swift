@@ -105,7 +105,7 @@ final class ShelfPanelController: ShelfPresenting {
         refit()
         panel.orderFrontRegardless()
         // SwiftUI redraws the rows on the next turn of the run loop; size again after that.
-        DispatchQueue.main.async { [weak self] in self?.refit() }
+        Task { @MainActor [weak self] in self?.refit() }
     }
 
     private func refit() {

@@ -21,9 +21,22 @@ enum Permissions {
         }
     }
 
+    static func openAutomationSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     static func openSystemSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy") {
             NSWorkspace.shared.open(url)
         }
+    }
+}
+
+enum FinderApp {
+    /// Snip's popups take focus; give it back so ⌘X and ⌘V keep working straight away.
+    static func activate() {
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
     }
 }

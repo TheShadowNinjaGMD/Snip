@@ -105,6 +105,33 @@ final class AppControllerTests: XCTestCase {
         XCTAssertEqual(shelf.items.map(\.url), [a])
     }
 
+    func testCutReportsAutomationDenied() async {
+        var problems: [Problem] = []
+        controller.onProblem = { problems.append($0) }
+        bridge.selectionResult = .failure(FinderBridgeError.automationDenied)
+        await controller.handle(.swallowAndCut)
+        XCTAssertEqual(problems.count, 1)
+        XCTAssertTrue(problems[0].needsAutomation)
+    }
+
+    func testCutWithEmptySelectionIsNotAProblem() async {
+        var problems: [Problem] = []
+        controller.onProblem = { problems.append($0) }
+        bridge.selectionResult = .success([])
+        await controller.handle(.swallowAndCut)
+        XCTAssertTrue(problems.isEmpty)
+    }
+
+    func testPasteReportsFailedMoves() async throws {
+        var problems: [Problem] = []
+        controller.onProblem = { problems.append($0) }
+        shelf.replace(with: [touch("a.txt", in: src)])
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: dst.path)
+        await controller.handle(.swallowAndPaste)
+        XCTAssertEqual(problems.count, 1)
+        XCTAssertFalse(problems[0].needsAutomation)
+    }
+
     func testPasteMovesFilesAndClearsShelf() async {
         let a = touch("a.txt", in: src)
         shelf.replace(with: [a])

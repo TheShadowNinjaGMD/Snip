@@ -90,6 +90,7 @@ final class ClashPrompter: ClashPrompting {
         self.continuation = nil
         panel?.orderOut(nil)
         panel = nil
+        FinderApp.activate()
         continuation.resume(returning: answer)
     }
 }

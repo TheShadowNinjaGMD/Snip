@@ -53,9 +53,20 @@ public struct AppleScriptFinderBridge: FinderBridge {
         return folder
     }
 
-    /// NSAppleScript isn't thread-safe, so it runs on the main thread. Finder answers fast.
-    @MainActor
-    private static func run(_ source: String) throws -> String {
+    /// Every script runs on this one serial queue (NSAppleScript must not be used from two
+    /// threads at once), and never on the main thread: the first call can sit behind the
+    /// macOS Automation prompt, and the main thread also serves the key event tap.
+    private static let queue = DispatchQueue(label: "snip.applescript", qos: .userInitiated)
+
+    private static func run(_ source: String) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                continuation.resume(with: Result { try execute(source) })
+            }
+        }
+    }
+
+    private static func execute(_ source: String) throws -> String {
         guard let script = NSAppleScript(source: source) else {
             throw FinderBridgeError.scriptFailed("Couldn't compile the script.")
         }
@@ -63,10 +74,10 @@ public struct AppleScriptFinderBridge: FinderBridge {
         let result = script.executeAndReturnError(&errorInfo)
         if let errorInfo {
             // -1743: not allowed to send Apple events to Finder
-            if (errorInfo[NSAppleScript.errorNumber] as? Int) == -1743 {
+            if (errorInfo["NSAppleScriptErrorNumber"] as? Int) == -1743 {
                 throw FinderBridgeError.automationDenied
             }
-            let message = errorInfo[NSAppleScript.errorMessage] as? String ?? "Unknown error."
+            let message = errorInfo["NSAppleScriptErrorMessage"] as? String ?? "Unknown error."
             throw FinderBridgeError.scriptFailed(message)
         }
         return result.stringValue ?? ""
