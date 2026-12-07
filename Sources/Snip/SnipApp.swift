@@ -18,6 +18,94 @@ enum MenuBarIcon {
     }
 }
 
+/// Lets the shelf panel's close button reach the controller, which is created after the panel.
+@MainActor
+private final class ActionBox {
+    var action: () -> Void = {}
+}
+
+/// Owns everything and wires it together.
+@MainActor
+@Observable
+final class AppModel {
+    private(set) var canUndo = false
+    private(set) var permissionsMissing = false
+
+    private let shelf: Shelf
+    private let panel: ShelfPanelController
+    private let controller: AppController
+    private let settingsWindow = SettingsWindowController()
+    private var interceptor: KeyInterceptor?
+    private var busy = false
+
+    init() {
+        let supportDirectory = URL.applicationSupportDirectory.appending(path: "Snip", directoryHint: .isDirectory)
+        let shelf = Shelf(store: ShelfStore(fileURL: supportDirectory.appending(path: "shelf.json")))
+        shelf.prune()
+
+        let closeBox = ActionBox()
+        let panel = ShelfPanelController(shelf: shelf, onClose: { closeBox.action() })
+        let controller = AppController(shelf: shelf,
+                                       bridge: AppleScriptFinderBridge(),
+                                       mover: FileMover(),
+                                       panel: panel,
+                                       prompter: ClashPrompter(),
+                                       settings: AppSettings())
+        closeBox.action = { [controller] in controller.clearShelf() }
+
+        self.shelf = shelf
+        self.panel = panel
+        self.controller = controller
+    }
+
+    func start() {
+        panel.shelfChanged()   // bring back a shelf left over from last time
+        if !Permissions.allGranted { Permissions.requestAll() }
+
+        interceptor = KeyInterceptor(
+            shelfIsEmpty: { [shelf] in shelf.items.isEmpty },
+            perform: { [weak self] action in self?.perform(action) }
+        )
+        if interceptor?.start() == true { return }
+
+        // Permissions aren't granted yet: keep trying until they are.
+        permissionsMissing = true
+        Task {
+            while interceptor?.start() != true {
+                try? await Task.sleep(for: .seconds(2))
+            }
+            permissionsMissing = false
+        }
+    }
+
+    func undo() {
+        controller.undoLastMove()
+        canUndo = controller.canUndo
+    }
+
+    func grantPermissions() {
+        Permissions.requestAll()
+        Permissions.openSystemSettings()
+    }
+
+    func showSettings() {
+        settingsWindow.show()
+    }
+
+    private func perform(_ action: KeyAction) {
+        guard !busy else { return }   // one cut or paste at a time (the clash popup may be open)
+        busy = true
+        Task {
+            await controller.handle(action)
+            canUndo = controller.canUndo
+            busy = false
+        }
+    }
+}
+
+@MainActor
+private let model = AppModel()
+
 @main
 struct SnipApp: App {
     init() {
@@ -33,12 +121,23 @@ struct SnipApp: App {
                     exit(1)
                 }
             }
+            return
         }
+        Task { @MainActor in model.start() }
     }
 
     var body: some Scene {
         MenuBarExtra {
-            Button("Quit") { NSApp.terminate(nil) }
+            Button("Undo Last Move") { model.undo() }
+                .disabled(!model.canUndo)
+            if model.permissionsMissing {
+                Button("Grant Permissions…") { model.grantPermissions() }
+            }
+            Divider()
+            Button("Settings…") { model.showSettings() }
+                .keyboardShortcut(",")
+            Button("Quit Snip") { NSApp.terminate(nil) }
+                .keyboardShortcut("q")
         } label: {
             Image(nsImage: MenuBarIcon.image)
         }
