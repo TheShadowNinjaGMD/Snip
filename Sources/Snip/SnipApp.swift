@@ -13,7 +13,7 @@ enum MenuBarIcon {
             img = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Snip") ?? NSImage()
         }
         img.isTemplate = true
-        img.size = NSSize(width: 16, height: 18)
+        img.size = NSSize(width: 20, height: 16)
         return img
     }
 }
@@ -132,8 +132,20 @@ final class AppModel {
 @MainActor
 private let model = AppModel()
 
+/// Opening Snip again (from Applications or Spotlight) shows Settings, which is the way back
+/// when the menu bar icon is hidden.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        Task { @MainActor in model.showSettings() }
+        return false
+    }
+}
+
 @main
 struct SnipApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @AppStorage(AppSettings.hideMenuBarIconKey) private var hideMenuBarIcon = false
+
     init() {
         // `Snip --print-selection` checks that Automation access to Finder works.
         if CommandLine.arguments.contains("--print-selection") {
@@ -153,7 +165,7 @@ struct SnipApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra {
+        MenuBarExtra(isInserted: Binding(get: { !hideMenuBarIcon }, set: { hideMenuBarIcon = !$0 })) {
             Button("Undo Last Move") { model.undo() }
                 .disabled(!model.canUndo)
             if model.permissionsMissing {

@@ -6,6 +6,7 @@ import SnipCore
 struct SettingsView: View {
     @AppStorage(AppSettings.askOnClashKey) private var askOnClash = true
     @AppStorage(AppSettings.playCutSoundKey) private var playCutSound = true
+    @AppStorage(AppSettings.hideMenuBarIconKey) private var hideMenuBarIcon = false
     @State private var loginError: String?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var accessibility = Permissions.accessibilityGranted
@@ -31,6 +32,13 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
+            }
+
+            Section {
+                Toggle("Hide Snip from the menu bar", isOn: $hideMenuBarIcon)
+                Text("Cut and paste keep working. To bring the icon or these settings back, open Snip again from your Applications folder.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section("Permissions") {

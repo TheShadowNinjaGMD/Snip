@@ -4,10 +4,17 @@ public final class AppSettings {
     private let defaults: UserDefaults
     public static let askOnClashKey = "askOnClash"
     public static let playCutSoundKey = "playCutSound"
+    public static let hideMenuBarIconKey = "hideMenuBarIcon"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Self.askOnClashKey: true, Self.playCutSoundKey: true])
+        defaults.register(defaults: [Self.askOnClashKey: true, Self.playCutSoundKey: true, Self.hideMenuBarIconKey: false])
+    }
+
+    /// Hide Snip's menu bar icon. Open Snip again from Applications to get Settings back.
+    public var hideMenuBarIcon: Bool {
+        get { defaults.bool(forKey: Self.hideMenuBarIconKey) }
+        set { defaults.set(newValue, forKey: Self.hideMenuBarIconKey) }
     }
 
     /// Play a short sound when files go on the shelf.

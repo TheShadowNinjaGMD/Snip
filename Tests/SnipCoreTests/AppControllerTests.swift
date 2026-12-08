@@ -252,4 +252,10 @@ final class AppControllerTests: XCTestCase {
         XCTAssertTrue(controller.canUndo)
         XCTAssertEqual(problems.count, 1)
     }
+
+    func testHideMenuBarIconDefaultsFalse() {
+        XCTAssertFalse(settings.hideMenuBarIcon)
+        settings.hideMenuBarIcon = true
+        XCTAssertTrue(settings.hideMenuBarIcon)
+    }
 }

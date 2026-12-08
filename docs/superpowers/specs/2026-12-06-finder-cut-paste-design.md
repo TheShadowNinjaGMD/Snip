@@ -50,7 +50,7 @@ Finder has no real cut and paste for files. The user wants Cmd+X on selected fil
 
 **Menu bar item:** the app is menu bar only, with no Dock icon. The item has Undo last move, Settings and Quit. Settings holds launch at login and the name-clash toggle.
 
-**Menu bar icon:** the user supplied two SF Symbols, the scissors and the clipboard. The icon is the scissors tilted 45 degrees to point top right, drawn in front of the clipboard. The clipboard is redrawn so that it ends in a flat edge, with squircle-rounded corners on the cut ends, where the scissors sit: the right border stops above the blades and the bottom border stops before the lower ring. There is no clipboard showing through the scissors. It is a template image (single colour), so macOS tints it for light, dark and the menu bar background. The generator script and the SVG go in the project's Resources folder when building.
+**Menu bar icon:** just the scissors, the same drawing as the app icon (changed on 2026-12-08; it was the tilted scissors in front of a clipboard). It is a template image (single colour), so macOS tints it for light, dark and the menu bar background. Settings has a "Hide Snip from the menu bar" switch; while hidden, opening Snip again from Applications shows Settings.
 
 **Look:** all UI uses native Liquid Glass (SwiftUI `glassEffect`, glass buttons, and a glass container for the shelf panel and the name-clash popup), with system fonts, colours and spacing, so it follows light and dark mode and the user's accent colour.
 
