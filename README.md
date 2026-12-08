@@ -22,6 +22,8 @@ open build/Snip.app
 macOS forgets granted permissions when an ad-hoc signed app is rebuilt. To keep them, sign with your own certificate:
 `CODESIGN_IDENTITY="Apple Development: Your Name (TEAMID)" ./build.sh`
 
+The app icon is `Resources/Snip.icon` (made in Icon Composer); `build.sh` compiles it with Xcode 26's `actool`.
+
 ## Permissions
 
 Snip asks for three, all in System Settings → Privacy & Security:
