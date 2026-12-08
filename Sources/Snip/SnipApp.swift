@@ -13,7 +13,8 @@ enum MenuBarIcon {
             img = NSImage(systemSymbolName: "scissors", accessibilityDescription: "Snip") ?? NSImage()
         }
         img.isTemplate = true
-        img.size = NSSize(width: 20, height: 16)
+        let ratio = img.size.height > 0 ? img.size.width / img.size.height : 1
+        img.size = NSSize(width: 18 * ratio, height: 18)
         return img
     }
 }
