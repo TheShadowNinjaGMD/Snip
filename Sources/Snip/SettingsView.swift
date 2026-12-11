@@ -35,8 +35,11 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle("Hide Snip from the menu bar", isOn: $hideMenuBarIcon)
-                Text("Cut and paste keep working. To bring the icon or these settings back, open Snip again from your Applications folder.")
+                Toggle("Show Snip in the menu bar", isOn: Binding(
+                    get: { !hideMenuBarIcon },
+                    set: { hideMenuBarIcon = !$0 }
+                ))
+                Text("Cut and paste keep working when the icon is hidden. To bring the icon or these settings back, open Snip again from your Applications folder.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
