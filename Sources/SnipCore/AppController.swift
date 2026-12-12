@@ -1,14 +1,34 @@
 import Foundation
 
+/// What happens to the cut after ⌘V in an app other than Finder (which pastes a copy).
+public enum OtherAppPaste: String, CaseIterable {
+    case keepCut, cancelCut
+}
+
 public final class AppSettings {
     private let defaults: UserDefaults
     public static let askOnClashKey = "askOnClash"
     public static let playCutSoundKey = "playCutSound"
     public static let hideMenuBarIconKey = "hideMenuBarIcon"
+    public static let copyOnCutKey = "copyOnCut"
+    public static let otherAppPasteKey = "otherAppPaste"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Self.askOnClashKey: true, Self.playCutSoundKey: true, Self.hideMenuBarIconKey: false])
+        defaults.register(defaults: [Self.askOnClashKey: true, Self.playCutSoundKey: true, Self.hideMenuBarIconKey: false,
+            Self.copyOnCutKey: true, Self.otherAppPasteKey: OtherAppPaste.keepCut.rawValue])
+    }
+
+    /// Also put the cut files on the clipboard, so other apps can paste a copy.
+    public var copyOnCut: Bool {
+        get { defaults.bool(forKey: Self.copyOnCutKey) }
+        set { defaults.set(newValue, forKey: Self.copyOnCutKey) }
+    }
+
+    /// After ⌘V in another app: keep the cut on the shelf, or cancel it.
+    public var otherAppPaste: OtherAppPaste {
+        get { OtherAppPaste(rawValue: defaults.string(forKey: Self.otherAppPasteKey) ?? "") ?? .keepCut }
+        set { defaults.set(newValue.rawValue, forKey: Self.otherAppPasteKey) }
     }
 
     /// Hide Snip's menu bar icon. Open Snip again from Applications to get Settings back.
@@ -81,6 +101,12 @@ public final class AppController {
     /// Called after files were put on the shelf (the app plays the cut sound here).
     public var onCut: () -> Void = {}
 
+    /// Puts file URLs on the system clipboard (the app wires this to NSPasteboard).
+    public var writeToClipboard: ([URL]) -> Void = { _ in }
+
+    /// Empties the clipboard, only if it still holds what Snip put there.
+    public var clearClipboard: () -> Void = {}
+
     public init(shelf: Shelf, bridge: FinderBridge, mover: FileMover,
                 panel: ShelfPresenting, prompter: ClashPrompting, settings: AppSettings) {
         self.shelf = shelf
@@ -95,13 +121,15 @@ public final class AppController {
         switch action {
         case .passThrough: break
         case .clearShelfAndPassThrough: clearShelf()
+        case .clearShelfKeepClipboard: clearShelf(keepingClipboard: true)
         case .swallowAndCut: await cut()
         case .swallowAndPaste: await paste()
         }
     }
 
-    public func clearShelf() {
+    public func clearShelf(keepingClipboard: Bool = false) {
         shelf.clear()
+        if !keepingClipboard { clearClipboard() }
         panel.shelfChanged()
     }
 
@@ -126,6 +154,7 @@ public final class AppController {
         guard !urls.isEmpty else { return }       // nothing selected: not a problem
         shelf.replace(with: urls)
         panel.shelfChanged()
+        if settings.copyOnCut { writeToClipboard(urls) }
         onCut()
     }
 
@@ -151,7 +180,10 @@ public final class AppController {
             return answer.choice
         }
 
-        if !outcome.moved.isEmpty { lastMove = outcome.moved }
+        if !outcome.moved.isEmpty {
+            lastMove = outcome.moved
+            clearClipboard()   // the originals are gone, so a clipboard copy would point nowhere
+        }
         // Files that failed to move, or that the user chose to skip, stay on the shelf.
         shelf.replace(with: outcome.failed.map(\.url) + outcome.declined)
         panel.shelfChanged()

@@ -6,6 +6,8 @@ import SnipCore
 struct SettingsView: View {
     @AppStorage(AppSettings.askOnClashKey) private var askOnClash = true
     @AppStorage(AppSettings.playCutSoundKey) private var playCutSound = true
+    @AppStorage(AppSettings.copyOnCutKey) private var copyOnCut = true
+    @AppStorage(AppSettings.otherAppPasteKey) private var otherAppPaste = OtherAppPaste.keepCut.rawValue
     @AppStorage(AppSettings.hideMenuBarIconKey) private var hideMenuBarIcon = false
     @State private var loginError: String?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -17,6 +19,17 @@ struct SettingsView: View {
             Section {
                 Toggle("Ask when a file already exists", isOn: $askOnClash)
                 Text("When this is off, Snip keeps both files and names the moved one “name 2”.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Clipboard") {
+                Toggle("Also copy the files to the clipboard when you cut", isOn: $copyOnCut)
+                Picker("When you press ⌘V in another app", selection: $otherAppPaste) {
+                    Text("Paste a copy and keep the cut").tag(OtherAppPaste.keepCut.rawValue)
+                    Text("Paste a copy and cancel the cut").tag(OtherAppPaste.cancelCut.rawValue)
+                }
+                Text("Other apps get a copy of the files. Snip only moves files in Finder, and never touches the originals anywhere else.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

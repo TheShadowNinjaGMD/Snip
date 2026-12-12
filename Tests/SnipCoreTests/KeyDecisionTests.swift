@@ -30,4 +30,15 @@ final class KeyDecisionTests: XCTestCase {
         XCTAssertEqual(decide(.copy, ctx(empty: true)), .passThrough)
         XCTAssertEqual(decide(.copy, ctx(editing: true, empty: false)), .passThrough)
     }
+
+    func testOtherAppPasteCancelsCutOnlyWhenEnabledAndShelfHasFiles() {
+        func other(cancel: Bool, empty: Bool) -> KeyContext {
+            KeyContext(frontmostIsFinder: false, isEditingText: false, shelfIsEmpty: empty, otherAppsCancelCut: cancel)
+        }
+        XCTAssertEqual(decide(.paste, other(cancel: true, empty: false)), .clearShelfKeepClipboard)
+        XCTAssertEqual(decide(.paste, other(cancel: true, empty: true)), .passThrough)
+        XCTAssertEqual(decide(.paste, other(cancel: false, empty: false)), .passThrough)
+        XCTAssertEqual(decide(.cut, other(cancel: true, empty: false)), .passThrough)
+        XCTAssertEqual(decide(.copy, other(cancel: true, empty: false)), .passThrough)
+    }
 }

@@ -25,6 +25,9 @@ private final class ActionBox {
     var action: () -> Void = {}
 }
 
+/// Remembers the pasteboard change count of Snip's own clipboard write.
+final class ClipboardMarker { var changeCount: Int? }
+
 /// Owns everything and wires it together.
 @MainActor
 @Observable
@@ -35,6 +38,7 @@ final class AppModel {
     private let shelf: Shelf
     private let panel: ShelfPanelController
     private let controller: AppController
+    private let settings: AppSettings
     private let settingsWindow = SettingsWindowController()
     private var interceptor: KeyInterceptor?
     private var busy = false
@@ -59,9 +63,25 @@ final class AppModel {
             if settings.playCutSound { NSSound(named: "Pop")?.play() }
         }
 
+        // Clipboard: ⌘X also copies the files so other apps can paste a copy. The change count
+        // is remembered so a clipboard that has since been replaced is never cleared.
+        let clipboard = ClipboardMarker()
+        controller.writeToClipboard = { urls in
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            pasteboard.writeObjects(urls.map { $0 as NSURL } as [NSPasteboardWriting])
+            clipboard.changeCount = pasteboard.changeCount
+        }
+        controller.clearClipboard = {
+            guard let count = clipboard.changeCount else { return }
+            clipboard.changeCount = nil
+            if NSPasteboard.general.changeCount == count { NSPasteboard.general.clearContents() }
+        }
+
         self.shelf = shelf
         self.panel = panel
         self.controller = controller
+        self.settings = settings
     }
 
     func start() {
@@ -73,6 +93,7 @@ final class AppModel {
                 shelf.prune()   // files deleted since the cut must not hijack a normal ⌘V
                 return shelf.items.isEmpty
             },
+            otherAppsCancelCut: { [settings] in settings.otherAppPaste == .cancelCut },
             perform: { [weak self] action in self?.perform(action) }
         )
         if interceptor?.start() == true { return }

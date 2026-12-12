@@ -2,7 +2,7 @@ import AppKit
 import CoreGraphics
 import SnipCore
 
-/// Watches ⌘X, ⌘C and ⌘V while Finder is in front and swallows ⌘X and ⌘V when Snip handles them.
+/// Watches ⌘X, ⌘C and ⌘V and swallows ⌘X and ⌘V in Finder when Snip handles them.
 /// Needs Accessibility and Input Monitoring; `start()` returns false until both are granted.
 @MainActor
 final class KeyInterceptor {
@@ -10,10 +10,13 @@ final class KeyInterceptor {
     private var source: CFRunLoopSource?
     private let shelfIsEmpty: @MainActor () -> Bool
     private let perform: @MainActor (KeyAction) -> Void
+    private let otherAppsCancelCut: @MainActor () -> Bool
 
     init(shelfIsEmpty: @escaping @MainActor () -> Bool,
+         otherAppsCancelCut: @escaping @MainActor () -> Bool = { false },
          perform: @escaping @MainActor (KeyAction) -> Void) {
         self.shelfIsEmpty = shelfIsEmpty
+        self.otherAppsCancelCut = otherAppsCancelCut
         self.perform = perform
     }
 
@@ -75,11 +78,13 @@ final class KeyInterceptor {
         default: return false
         }
 
-        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else { return false }
-
-        let context = KeyContext(frontmostIsFinder: true,
-                                 isEditingText: AccessibilityProbe.isEditingText(),
-                                 shelfIsEmpty: shelfIsEmpty())
+        // Other apps are decided too: their keys always pass through (a paste there is a copy
+        // from the clipboard), but the setting may cancel the cut afterwards.
+        let isFinder = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
+        let context = KeyContext(frontmostIsFinder: isFinder,
+                                 isEditingText: isFinder && AccessibilityProbe.isEditingText(),
+                                 shelfIsEmpty: shelfIsEmpty(),
+                                 otherAppsCancelCut: otherAppsCancelCut())
         let action = decide(shortcut, context)
         if action == .passThrough { return false }
 

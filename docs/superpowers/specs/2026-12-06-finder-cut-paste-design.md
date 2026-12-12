@@ -17,7 +17,7 @@ Finder has no real cut and paste for files. The user wants Cmd+X on selected fil
 
 - No copy-then-delete (the user rejected it; a real move is instant on one disk).
 - No use of Finder's Option+Cmd+V.
-- No clipboard changes: the system pasteboard is never touched.
+- Clipboard (updated): ⌘X also writes the cut files to the system pasteboard so other apps can paste a copy. Snip clears it only if it is unchanged since. ⌘V outside Finder always passes through; a setting decides whether the cut then stays on the shelf (default) or is cancelled. Originals are only ever moved in Finder.
 - No App Store release, no sandbox.
 
 ## Anti-goals (failure even if it technically works)

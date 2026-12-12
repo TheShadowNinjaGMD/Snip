@@ -258,4 +258,52 @@ final class AppControllerTests: XCTestCase {
         settings.hideMenuBarIcon = true
         XCTAssertTrue(settings.hideMenuBarIcon)
     }
+
+    func testClipboardSettingsDefaults() {
+        XCTAssertTrue(settings.copyOnCut)
+        XCTAssertEqual(settings.otherAppPaste, .keepCut)
+        settings.copyOnCut = false
+        settings.otherAppPaste = .cancelCut
+        XCTAssertFalse(settings.copyOnCut)
+        XCTAssertEqual(settings.otherAppPaste, .cancelCut)
+    }
+
+    func testCutWritesFilesToClipboardByDefault() async {
+        var written: [URL] = []
+        controller.writeToClipboard = { written = $0 }
+        let a = touch("a.txt", in: src)
+        bridge.selectionResult = .success([a])
+        await controller.handle(.swallowAndCut)
+        XCTAssertEqual(written, [a])
+    }
+
+    func testCutSkipsClipboardWhenSettingIsOff() async {
+        var written = false
+        controller.writeToClipboard = { _ in written = true }
+        settings.copyOnCut = false
+        bridge.selectionResult = .success([touch("a.txt", in: src)])
+        await controller.handle(.swallowAndCut)
+        XCTAssertFalse(written)
+    }
+
+    func testMoveClearsClipboard() async {
+        var cleared = 0
+        controller.clearClipboard = { cleared += 1 }
+        shelf.replace(with: [touch("a.txt", in: src)])
+        await controller.handle(.swallowAndPaste)
+        XCTAssertEqual(cleared, 1)
+    }
+
+    func testCopyCancelClearsClipboardButOtherAppCancelKeepsIt() async {
+        var cleared = 0
+        controller.clearClipboard = { cleared += 1 }
+        shelf.replace(with: [touch("a.txt", in: src)])
+        await controller.handle(.clearShelfKeepClipboard)
+        XCTAssertTrue(shelf.items.isEmpty)
+        XCTAssertEqual(cleared, 0)
+
+        shelf.replace(with: [touch("b.txt", in: src)])
+        await controller.handle(.clearShelfAndPassThrough)
+        XCTAssertEqual(cleared, 1)
+    }
 }

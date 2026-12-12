@@ -30,7 +30,7 @@ Finder can copy files, but it has no cut. Snip adds one.
 2. Open any folder and press **⌘V**. Snip moves the files there, exactly like dragging them.
 3. Changed your mind? Choose **Undo Last Move** from the menu bar.
 
-Snip never touches your clipboard, and it doesn't use Finder's ⌥⌘V, so it plays nicely with clipboard managers.
+⌘X also puts the files on the clipboard, so you can paste a copy into Mail, Messages or any other app. ⌘V outside Finder always pastes that copy and never moves or deletes the originals. Snip doesn't use Finder's ⌥⌘V.
 
 ## Features
 
@@ -73,6 +73,8 @@ Open Snip from the menu bar, then **Settings…**
 | Setting | What it does |
 | --- | --- |
 | Ask when a file already exists | Shows the Keep Both / Replace / Skip popup. When off, Snip keeps both files. |
+| Also copy the files to the clipboard when you cut | Lets other apps paste a copy. On by default. |
+| When you press ⌘V in another app | Paste a copy and keep the cut on the shelf (default), or paste a copy and cancel the cut. |
 | Play a sound when you cut | A short "Pop" when files go on the shelf. |
 | Show Snip in the menu bar | Hide the icon if you like. Cut and paste keep working. Open Snip again from Applications to get Settings back. |
 | Launch at login | Starts Snip when you log in. |

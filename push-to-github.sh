@@ -135,7 +135,7 @@ Finder can copy files, but it has no cut. Snip adds one.
 2. Open any folder and press **⌘V**. Snip moves the files there, exactly like dragging them.
 3. Changed your mind? Choose **Undo Last Move** from the menu bar.
 
-Snip never touches your clipboard, and it doesn't use Finder's ⌥⌘V, so it plays nicely with clipboard managers.
+⌘X also puts the files on the clipboard, so you can paste a copy into Mail, Messages or any other app. ⌘V outside Finder always pastes that copy and never moves or deletes the originals. Snip doesn't use Finder's ⌥⌘V.
 
 ## Features
 
@@ -178,6 +178,8 @@ Open Snip from the menu bar, then **Settings…**
 | Setting | What it does |
 | --- | --- |
 | Ask when a file already exists | Shows the Keep Both / Replace / Skip popup. When off, Snip keeps both files. |
+| Also copy the files to the clipboard when you cut | Lets other apps paste a copy. On by default. |
+| When you press ⌘V in another app | Paste a copy and keep the cut on the shelf (default), or paste a copy and cancel the cut. |
 | Play a sound when you cut | A short "Pop" when files go on the shelf. |
 | Show Snip in the menu bar | Hide the icon if you like. Cut and paste keep working. Open Snip again from Applications to get Settings back. |
 | Launch at login | Starts Snip when you log in. |
@@ -258,11 +260,19 @@ build_dmg() {
     step "Creating the DMG with create-dmg"
     rm -rf dist
     mkdir -p dist
+    # Shell aliases don't expand inside scripts, so use an executable named auto-create-dmg
+    # if there is one on PATH, and otherwise run create-dmg through npx (what the alias points to).
+    if command -v auto-create-dmg >/dev/null 2>&1; then
+        DMG_CMD=(auto-create-dmg)
+    else
+        DMG_CMD=(npx --yes create-dmg)
+    fi
+    note "DMG tool: ${DMG_CMD[*]}"
     if [ -n "${DMG_IDENTITY:-}" ]; then
-        run npx --yes create-dmg --overwrite --no-version-in-filename --identity="$DMG_IDENTITY" build/Snip.app dist
+        run "${DMG_CMD[@]}" --overwrite --no-version-in-filename --identity="$DMG_IDENTITY" build/Snip.app dist
     else
         note "DMG_IDENTITY not set: the DMG will not be signed"
-        run npx --yes create-dmg --overwrite --no-version-in-filename --no-code-sign build/Snip.app dist
+        run "${DMG_CMD[@]}" --overwrite --no-version-in-filename --no-code-sign build/Snip.app dist
     fi
     if [ "$DRY" = 0 ]; then
         [ -f dist/Snip.dmg ] || die "create-dmg did not produce dist/Snip.dmg (found: $(ls dist 2>/dev/null | tr '\n' ' '))"
