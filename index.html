@@ -326,7 +326,7 @@ footer a:hover { color: var(--text); }
         <div class="card"><div class="ic"><svg class="i"><use href="#i-bolt"/></svg></div><h3>A real move</h3><p>Files are moved, not copied and deleted. On the same disk it’s instant, whatever the size.</p></div>
         <div class="card"><div class="ic"><svg class="i"><use href="#i-layers"/></svg></div><h3>Never overwrites</h3><p>If a file with the same name is already there, Snip asks: Keep Both, Replace (the old one goes to the Trash), or Skip.</p></div>
         <div class="card"><div class="ic"><svg class="i"><use href="#i-undo"/></svg></div><h3>Undo</h3><p>Moved the wrong thing? One click puts every file back, including any file Replace sent to the Trash.</p></div>
-        <div class="card"><div class="ic"><svg class="i"><use href="#i-paste"/></svg></div><h3>Your clipboard is yours</h3><p>Snip never touches the clipboard, so your copied text and your clipboard manager are left alone.</p></div>
+        <div class="card"><div class="ic"><svg class="i"><use href="#i-paste"/></svg></div><h3>Paste anywhere</h3><p>⌘X also copies the files, so other apps can paste a copy. Only Finder moves them. You choose whether the cut stays or cancels in Settings.</p></div>
         <div class="card"><div class="ic"><svg class="i"><use href="#i-cut"/></svg></div><h3>Text still works</h3><p>Renaming a file or typing in search? ⌘X and ⌘V behave normally. Snip steps aside while you type.</p></div>
         <div class="card"><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div><h3>Private by design</h3><p>No account, no network, no analytics. It’s about 1,200 lines of Swift you can read on GitHub.</p></div>
       </div>
@@ -351,7 +351,7 @@ footer a:hover { color: var(--text); }
       <p class="eyebrow">Questions</p>
       <h2>Good to know.</h2>
       <div class="faq" style="margin-top:36px">
-        <details><summary>Doesn’t Finder already have this?</summary><p>Sort of. Finder can move files with ⌘C then ⌥⌘V, but that’s easy to forget, and ⌥⌘V is taken by some clipboard apps. Snip gives you the ⌘X and ⌘V you’d expect, and doesn’t use ⌥⌘V at all.</p></details>
+        <details><summary>Doesn’t Finder already have this?</summary><p>Sort of. Finder can move files with ⌘C then ⌥⌘V, but that’s easy to forget, and ⌥⌘V is taken by some clipboard apps. Snip gives you the ⌘X and ⌘V you’d expect, and doesn’t use ⌥⌘V at all. Outside Finder, ⌘V just pastes a copy.</p></details>
         <details><summary>macOS says it can’t verify Snip. What now?</summary><p>Snip isn’t signed with a paid Apple Developer ID yet, so Gatekeeper warns on first launch. Right-click Snip in Applications, choose Open, and confirm. Or run <code>xattr -dr com.apple.quarantine /Applications/Snip.app</code> in Terminal.</p></details>
         <details><summary>Which macOS versions work?</summary><p>macOS 26 (Tahoe) or later. Snip’s shelf and popups use the new Liquid Glass design.</p></details>
         <details><summary>Can I hide the menu bar icon?</summary><p>Yes. Turn off “Show Snip in the menu bar” in Settings. Cut and paste keep working, and opening Snip again from Applications brings Settings back.</p></details>
