@@ -1,0 +1,10 @@
+# Snip
+
+> Real cut and paste for Finder on Mac. Press ⌘X on files, then ⌘V in another folder to move them.
+
+Snip is a free, open-source macOS app written in Swift by TheShadowNinjaGMD.
+
+## Links
+
+- [Source code](https://github.com/TheShadowNinjaGMD/Snip): the repository, including the README and licence
+- [More projects by TheShadowNinjaGMD](https://theshadowninjagmd.github.io/): portfolio of apps, games and tools
